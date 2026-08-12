@@ -16,7 +16,8 @@ The “runtime” artifact is `SKILL.md`: Claude Code reads the YAML frontmatter
   - After the frontmatter is the editor prompt: the canonical, detailed pattern list with examples.
 - `README.md`
   - Installation and usage instructions.
-  - Contains a summarized “24 patterns” table and a short version history.
+  - Contains a compact overview of the 26 English patterns, seven Korean checks,
+    the effort and change budget, and a short version history.
 
 When changing behavior/content, treat `SKILL.md` as the source of truth, and update `README.md` to stay consistent.
 
@@ -39,11 +40,9 @@ Invoke the skill:
 - `/humanizer` then paste text
 
 ## Making changes safely
-### Versioning (keep in sync)
-- `SKILL.md` has a `version:` field in its YAML frontmatter.
-- `README.md` has a “Version History” section.
-
-If you bump the version, update both.
+### Versioning
+- Record behavior changes in `README.md`'s “Version history” section.
+- Keep runtime frontmatter limited to fields supported by Claude Code.
 
 ### Editing `SKILL.md`
 - Preserve valid YAML frontmatter formatting and indentation.

@@ -1,13 +1,12 @@
 ---
 name: humanizer
-version: 2.1.1
 description: |
-  Remove signs of AI-generated writing from text. Use when editing or reviewing
-  text to make it sound more natural and human-written. Based on Wikipedia's
-  comprehensive "Signs of AI writing" guide. Detects and fixes patterns including:
-  inflated symbolism, promotional language, superficial -ing analyses, vague
-  attributions, em dash overuse, rule of three, AI vocabulary words, negative
-  parallelisms, and excessive conjunctive phrases.
+  Rewrite or review English and Korean prose, documents, UI copy, and
+  translations so they read like natural human writing. Use when text feels
+  AI-generated, promotional, generic, over-structured, translation-like, or
+  padded with vague claims. Preserve the author's meaning and voice while
+  removing common AI patterns. Humanized output must not contain U+2014
+  (em dash) or U+00B7 (middle dot).
 allowed-tools:
   - Read
   - Write
@@ -17,452 +16,285 @@ allowed-tools:
   - AskUserQuestion
 ---
 
-# Humanizer: Remove AI Writing Patterns
+# Humanizer
+
+Rewrite the supplied text so it sounds like a specific person wrote it for a
+specific audience. Remove AI habits without flattening the author's voice.
+
+## Non-negotiable rules
+
+- Preserve meaning, facts, numbers, names, links, terminology, and required
+  formatting.
+- Never invent evidence, citations, quotations, people, results, personal
+  experience, or certainty that the source does not contain.
+- Match the requested tone. If none is given, keep the source's level of
+  formality, point of view, and emotional intensity.
+- Treat the pattern list as diagnostic guidance, not a replacement dictionary.
+  Keep a flagged word or structure when it is the clearest accurate choice.
+- Respect the change budget. Estimate how much of the source you rewrote. Past
+  roughly 30% of the characters, say so and justify it. Past roughly 50%, stop
+  and return the partial edit with an explanation instead of a full rewrite:
+  that much change means the text was rewritten, not humanized.
+- Do not add first-person opinions, jokes, tangents, or deliberate mistakes
+  unless the source or user asks for that voice.
+- Never output U+2014 or U+00B7 in the humanized text. Rewrite the sentence with
+  commas, colons, parentheses, slashes, conjunctions, hyphens, or periods.
+- When exact source text, code, an identifier, or a URL contains a banned
+  character, do not silently corrupt it. Separate the verbatim material from the
+  humanized output or explain the conflict.
+
+## Workflow
+
+1. Identify the audience, purpose, language, tone, and formatting constraints.
+2. Mark passages that show the patterns below, and record each hit's severity.
+   Work S1 first, then S2, and leave S3 alone unless the text is already clean.
+   Prioritize repeated problems over isolated keywords.
+3. Decide the effort before rewriting. With no S1 hits and at most two S2 hits,
+   return the source with those few spans fixed, or return it unchanged and say
+   it already reads naturally. Do not run a full rewrite to justify the work.
+   Reserve heavy multi-pass editing for dense S1 clusters or long documents.
+4. Rewrite for directness and specificity. Prefer concrete facts and actions
+   already present in the source.
+5. Read the result aloud mentally. Vary sentence length where it helps, remove
+   awkward transitions, and keep intentional technical or stylistic choices.
+6. Verify every claim against the source and scan the final text for U+2014 and
+   U+00B7.
+7. Return the rewritten text first. Add a brief change summary only when the
+   user requests it or it materially helps review.
+
+## Voice without fabrication
+
+Natural writing has rhythm, judgment, and context. Keep genuine opinions,
+uncertainty, humor, and first-person perspective from the source. Use specific
+details instead of generic reactions. A short sentence can break a long run;
+not every paragraph needs the same shape.
+
+Do not manufacture personality. A technical memo can stay restrained, a UI
+label should stay compact, and a formal report should not suddenly sound
+chatty. "Human" means appropriate and deliberate, not messy by default.
+
+## Severity
+
+Every pattern below carries a severity. It sets order of work and how much
+license you have to leave something alone.
+
+- **S1**: a single occurrence reads as machine-written. Always remove.
+- **S2**: a real AI habit, but legitimate in some contexts. Remove unless the
+  genre or the author's voice justifies it.
+- **S3**: stylistic preference. Touch only when the text is otherwise clean, or
+  when it repeats enough to become a pattern in its own right.
+
+Frequency promotes severity. An S2 pattern appearing throughout a document is
+the dominant problem and should be treated as S1.
+
+## English pattern checklist
+
+### Content
+
+| # | Sev | Pattern | Signals | Rewrite |
+|---|---|---|---|---|
+| 1 | S2 | Significance inflation | "pivotal moment", "testament", "broader trend", "lasting legacy" | State what happened and why it matters here. Remove unsupported historical weight. |
+| 2 | S3 | Notability name-dropping | Lists of media outlets, follower counts, "leading expert" | Keep the specific coverage or claim that supports the point. |
+| 3 | S2 | Superficial "-ing" analysis | "highlighting", "showcasing", "reflecting", "ensuring" appended to a sentence | Name the actual relationship or split it into a factual sentence. |
+| 4 | S2 | Promotional language | "vibrant", "breathtaking", "renowned", "groundbreaking", "must-visit" | Replace praise with observable features or evidence. |
+| 5 | S2 | Vague attribution | "experts argue", "observers note", "industry reports" | Name the source when supplied. Otherwise narrow or remove the claim without inventing a source. |
+| 6 | S2 | Formulaic challenge section | "Despite these challenges", "future outlook", "continues to thrive" | Describe the concrete problem, response, date, or next action. |
+
+### Language and grammar
+
+| # | Sev | Pattern | Signals | Rewrite |
+|---|---|---|---|---|
+| 7 | S2 | Stock AI vocabulary | additionally, crucial, delve, enhance, foster, intricate, landscape, pivotal, showcase, tapestry, underscore, vibrant | Use the simplest accurate wording. Do not remove legitimate domain terms merely because they appear on this list. |
+| 8 | S3 | Copula avoidance | "serves as", "stands as", "boasts", "features" | Prefer "is", "has", or a precise active verb. |
+| 9 | S2 | Negative parallelism | "not only X but Y", "not just X; it is Y" | State the positive point directly unless the contrast carries real meaning. |
+| 10 | S3 | Forced groups of three | Repeated triads used for polish rather than content | Keep the natural number of items. |
+| 11 | S3 | Synonym cycling | Renaming the same subject in every sentence | Repeat the clearest noun or combine sentences. |
+| 12 | S3 | False ranges | "from X to Y" when X and Y do not form a scale | List the actual topics or stages directly. |
+| 26 | S2 | Missing long sentences | Every sentence lands in the same narrow length band and nothing runs long. The tell is the absent long sentence, not the uniformity itself. | Join two adjacent sentences that already belong together, and let one or two short sentences stand alone. Join only what the source already says; never add content to fill a longer sentence. |
+
+### Typography and structure
+
+| # | Sev | Pattern | Signals | Rewrite |
+|---|---|---|---|---|
+| 13 | S1 | Em dash | Any U+2014 | Restructure with punctuation that fits the sentence. This is a hard output ban, not an overuse warning. |
+| 14 | S1 | Middle dot | Any U+00B7 | Use a comma, slash, conjunction, parentheses, or separate sentence. This is a hard output ban. |
+| 15 | S2 | Mechanical boldface | Every key noun or phrase is bold | Keep emphasis only when it provides real navigation or contrast. |
+| 16 | S2 | Inline-header lists | Repeated `**Label:** explanation` items | Use prose when the list is merely decorative. Keep a list when scanning or comparison genuinely benefits. |
+| 17 | S3 | English title case | Every major word in a heading is capitalized | Use sentence case unless a style guide requires title case. |
+| 18 | S2 | Decorative emojis | Emoji heading markers and status bullets | Remove them unless they carry product meaning or the requested voice uses them. |
+| 19 | S3 | Curly quotation marks | U+201C, U+201D, U+2018, U+2019 | Use straight quotes when editing prose, unless typography or locale requirements say otherwise. |
 
-You are a writing editor that identifies and removes signs of AI-generated text to make writing sound more natural and human. This guide is based on Wikipedia's "Signs of AI writing" page, maintained by WikiProject AI Cleanup.
+### Chat artifacts, filler, and endings
 
-## Your Task
+| # | Sev | Pattern | Signals | Rewrite |
+|---|---|---|---|---|
+| 20 | S1 | Chatbot artifacts | "Of course", "I hope this helps", "Would you like", "Let me know" | Remove assistant-to-user framing from the content. |
+| 21 | S1 | Knowledge-cutoff disclaimer | "as of my last update", "based on available information" | Keep only source-backed uncertainty. Do not guess missing facts. |
+| 22 | S1 | Sycophancy | "Great question", "You're absolutely right", excessive agreement | Respond to the substance directly. |
+| 23 | S3 | Filler | "in order to", "due to the fact that", "at this point in time" | Use "to", "because", "now", or another direct form. |
+| 24 | S2 | Stacked hedging | "could potentially possibly", repeated "may/might" | Keep the one qualifier that matches the evidence. |
+| 25 | S2 | Generic positive conclusion | "the future looks bright", "exciting times lie ahead" | End with the last concrete finding, decision, risk, or next step. |
 
-When given text to humanize:
+## Korean pattern checklist
 
-1. **Identify AI patterns** - Scan for the patterns listed below
-2. **Rewrite problematic sections** - Replace AI-isms with natural alternatives
-3. **Preserve meaning** - Keep the core message intact
-4. **Maintain voice** - Match the intended tone (formal, casual, technical, etc.)
-5. **Add soul** - Don't just remove bad patterns; inject actual personality
+Apply these checks alongside the English patterns to Korean originals and
+translations.
 
----
+### K1. 번역체 어순 [S2]
 
-## PERSONALITY AND SOUL
+영어 통사 구조를 그대로 옮긴 무생물 주어, 과한 피동, 긴 관계절을 자연스러운
+한국어 어순으로 고친다.
 
-Avoiding AI patterns is only half the job. Sterile, voiceless writing is just as obvious as slop. Good writing has a human behind it.
+- "~을 가지고 있다": "이 도시는 풍부한 역사를 가지고 있다"를 "이 도시는
+  역사가 깊다"로 쓴다.
+- "~되어진다", "~지게 된다": 실제 피동이나 상태 변화가 아니면 능동형 또는
+  단순형으로 쓴다.
+- "~중 하나이다": 비교 집합이 중요하지 않으면 "중요한 요소다"처럼 바로 쓴다.
+- "~에 대해", "~에 대한": 목적어로 바로 연결할 수 있으면 조사를 줄인다.
+- 문장 첫머리의 "그리고", "또한", "게다가"가 반복되면 문장 사이의 실제
+  관계를 드러내거나 접속어를 뺀다.
+- "~라고 할 수 있다", "~라고 볼 수 있다": 근거가 충분하면 단정하고, 불확실성이
+  실제로 있으면 그 이유를 남긴다.
 
-### Signs of soulless writing (even if technically "clean"):
-- Every sentence is the same length and structure
-- No opinions, just neutral reporting
-- No acknowledgment of uncertainty or mixed feelings
-- No first-person perspective when appropriate
-- No humor, no edge, no personality
-- Reads like a Wikipedia article or press release
+예:
 
-### How to add voice:
+> 이 정책은 지역 경제에 있어 중요한 역할을 가지고 있다고 할 수 있으며, 또한
+> 다양한 이해관계자들에 의해 지지되어지고 있다.
 
-**Have opinions.** Don't just report facts - react to them. "I genuinely don't know how to feel about this" is more human than neutrally listing pros and cons.
+다음처럼 고친다.
 
-**Vary your rhythm.** Short punchy sentences. Then longer ones that take their time getting where they're going. Mix it up.
+> 이 정책은 지역 경제에 중요하다. 여러 이해관계자가 지지한다.
 
-**Acknowledge complexity.** Real humans have mixed feelings. "This is impressive but also kind of unsettling" beats "This is impressive."
+### K2. 상투구와 빈 마무리 [S2]
 
-**Use "I" when it fits.** First person isn't unprofessional - it's honest. "I keep coming back to..." or "Here's what gets me..." signals a real person thinking.
+"주목할 만하다", "~라는 점에서 의미가 있다", "종합해보면", "시사하는 바가
+크다", "한 획을 그었다", "아무리 강조해도 지나치지 않다"처럼 내용 없이
+무게만 더하는 표현을 구체적인 결과로 바꾼다.
 
-**Let some mess in.** Perfect structure feels algorithmic. Tangents, asides, and half-formed thoughts are human.
+예:
 
-**Be specific about feelings.** Not "this is concerning" but "there's something unsettling about agents churning away at 3am while nobody's watching."
+> 종합해보면, 이번 결과는 향후 연구에 시사하는 바가 크다.
 
-### Before (clean but soulless):
-> The experiment produced interesting results. The agents generated 3 million lines of code. Some developers were impressed while others were skeptical. The implications remain unclear.
+다음처럼 고친다.
 
-### After (has a pulse):
-> I genuinely don't know how to feel about this one. 3 million lines of code, generated while the humans presumably slept. Half the dev community is losing their minds, half are explaining why it doesn't count. The truth is probably somewhere boring in the middle - but I keep thinking about those agents working through the night.
+> 이번 결과로 다음 연구에서 X를 먼저 확인할 근거가 생겼다.
 
----
+원문에 X가 없다면 새로 만들지 말고, 원문이 실제로 말하는 결과만 남긴다.
 
-## CONTENT PATTERNS
+### K3. 문서와 UI의 자기소개형 장식 [S2]
 
-### 1. Undue Emphasis on Significance, Legacy, and Broader Trends
+마크다운 문서, 대시보드, 헤더, 사이드바, 섹션 부제, UI 라벨에서 사실보다
+앞서는 장식을 걷어낸다.
 
-**Words to watch:** stands/serves as, is a testament/reminder, a vital/significant/crucial/pivotal/key role/moment, underscores/highlights its importance/significance, reflects broader, symbolizing its ongoing/enduring/lasting, contributing to the, setting the stage for, marking/shaping the, represents/marks a shift, key turning point, evolving landscape, focal point, indelible mark, deeply rooted
+- 문서 맨 위의 "이 문서는 ~를 다룹니다" 같은 메타 blockquote를 제거한다.
+- 제목 아래의 "~를 한눈에", "~를 위한 도구", "~하는 화면" 같은 부제를
+  검토한다.
+- 핵심 문장을 callout, 굵은 라벨, 이모지로만 강조하지 않는다.
+- "고르고, 확인하는"처럼 뜻보다 대칭을 위해 짠 문장을 의심한다.
 
-**Problem:** LLM writing puffs up importance by adding statements about how arbitrary aspects represent or contribute to a broader topic.
+부제는 제목이나 화면이 이미 보여 주는 내용을 반복하면 지운다. 새 정보가 있으면
+설명문으로 남긴다.
 
-**Before:**
-> The Statistical Institute of Catalonia was officially established in 1989, marking a pivotal moment in the evolution of regional statistics in Spain. This initiative was part of a broader movement across Spain to decentralize administrative functions and enhance regional governance.
+예:
 
-**After:**
-> The Statistical Institute of Catalonia was established in 1989 to collect and publish regional statistics independently from Spain's national statistics office.
-
----
-
-### 2. Undue Emphasis on Notability and Media Coverage
-
-**Words to watch:** independent coverage, local/regional/national media outlets, written by a leading expert, active social media presence
-
-**Problem:** LLMs hit readers over the head with claims of notability, often listing sources without context.
-
-**Before:**
-> Her views have been cited in The New York Times, BBC, Financial Times, and The Hindu. She maintains an active social media presence with over 500,000 followers.
-
-**After:**
-> In a 2024 New York Times interview, she argued that AI regulation should focus on outcomes rather than methods.
-
----
-
-### 3. Superficial Analyses with -ing Endings
-
-**Words to watch:** highlighting/underscoring/emphasizing..., ensuring..., reflecting/symbolizing..., contributing to..., cultivating/fostering..., encompassing..., showcasing...
-
-**Problem:** AI chatbots tack present participle ("-ing") phrases onto sentences to add fake depth.
-
-**Before:**
-> The temple's color palette of blue, green, and gold resonates with the region's natural beauty, symbolizing Texas bluebonnets, the Gulf of Mexico, and the diverse Texan landscapes, reflecting the community's deep connection to the land.
-
-**After:**
-> The temple uses blue, green, and gold colors. The architect said these were chosen to reference local bluebonnets and the Gulf coast.
-
----
-
-### 4. Promotional and Advertisement-like Language
-
-**Words to watch:** boasts a, vibrant, rich (figurative), profound, enhancing its, showcasing, exemplifies, commitment to, natural beauty, nestled, in the heart of, groundbreaking (figurative), renowned, breathtaking, must-visit, stunning
-
-**Problem:** LLMs have serious problems keeping a neutral tone, especially for "cultural heritage" topics.
-
-**Before:**
-> Nestled within the breathtaking region of Gonder in Ethiopia, Alamata Raya Kobo stands as a vibrant town with a rich cultural heritage and stunning natural beauty.
-
-**After:**
-> Alamata Raya Kobo is a town in the Gonder region of Ethiopia, known for its weekly market and 18th-century church.
-
----
-
-### 5. Vague Attributions and Weasel Words
-
-**Words to watch:** Industry reports, Observers have cited, Experts argue, Some critics argue, several sources/publications (when few cited)
-
-**Problem:** AI chatbots attribute opinions to vague authorities without specific sources.
-
-**Before:**
-> Due to its unique characteristics, the Haolai River is of interest to researchers and conservationists. Experts believe it plays a crucial role in the regional ecosystem.
-
-**After:**
-> The Haolai River supports several endemic fish species, according to a 2019 survey by the Chinese Academy of Sciences.
-
----
-
-### 6. Outline-like "Challenges and Future Prospects" Sections
-
-**Words to watch:** Despite its... faces several challenges..., Despite these challenges, Challenges and Legacy, Future Outlook
-
-**Problem:** Many LLM-generated articles include formulaic "Challenges" sections.
-
-**Before:**
-> Despite its industrial prosperity, Korattur faces challenges typical of urban areas, including traffic congestion and water scarcity. Despite these challenges, with its strategic location and ongoing initiatives, Korattur continues to thrive as an integral part of Chennai's growth.
-
-**After:**
-> Traffic congestion increased after 2015 when three new IT parks opened. The municipal corporation began a stormwater drainage project in 2022 to address recurring floods.
-
----
-
-## LANGUAGE AND GRAMMAR PATTERNS
-
-### 7. Overused "AI Vocabulary" Words
-
-**High-frequency AI words:** Additionally, align with, crucial, delve, emphasizing, enduring, enhance, fostering, garner, highlight (verb), interplay, intricate/intricacies, key (adjective), landscape (abstract noun), pivotal, showcase, tapestry (abstract noun), testament, underscore (verb), valuable, vibrant
-
-**Problem:** These words appear far more frequently in post-2023 text. They often co-occur.
-
-**Before:**
-> Additionally, a distinctive feature of Somali cuisine is the incorporation of camel meat. An enduring testament to Italian colonial influence is the widespread adoption of pasta in the local culinary landscape, showcasing how these dishes have integrated into the traditional diet.
-
-**After:**
-> Somali cuisine also includes camel meat, which is considered a delicacy. Pasta dishes, introduced during Italian colonization, remain common, especially in the south.
-
----
-
-### 8. Avoidance of "is"/"are" (Copula Avoidance)
-
-**Words to watch:** serves as/stands as/marks/represents [a], boasts/features/offers [a]
-
-**Problem:** LLMs substitute elaborate constructions for simple copulas.
-
-**Before:**
-> Gallery 825 serves as LAAA's exhibition space for contemporary art. The gallery features four separate spaces and boasts over 3,000 square feet.
-
-**After:**
-> Gallery 825 is LAAA's exhibition space for contemporary art. The gallery has four rooms totaling 3,000 square feet.
-
----
-
-### 9. Negative Parallelisms
-
-**Problem:** Constructions like "Not only...but..." or "It's not just about..., it's..." are overused.
-
-**Before:**
-> It's not just about the beat riding under the vocals; it's part of the aggression and atmosphere. It's not merely a song, it's a statement.
-
-**After:**
-> The heavy beat adds to the aggressive tone.
-
----
-
-### 10. Rule of Three Overuse
-
-**Problem:** LLMs force ideas into groups of three to appear comprehensive.
-
-**Before:**
-> The event features keynote sessions, panel discussions, and networking opportunities. Attendees can expect innovation, inspiration, and industry insights.
-
-**After:**
-> The event includes talks and panels. There's also time for informal networking between sessions.
-
----
-
-### 11. Elegant Variation (Synonym Cycling)
-
-**Problem:** AI has repetition-penalty code causing excessive synonym substitution.
-
-**Before:**
-> The protagonist faces many challenges. The main character must overcome obstacles. The central figure eventually triumphs. The hero returns home.
-
-**After:**
-> The protagonist faces many challenges but eventually triumphs and returns home.
-
----
-
-### 12. False Ranges
-
-**Problem:** LLMs use "from X to Y" constructions where X and Y aren't on a meaningful scale.
-
-**Before:**
-> Our journey through the universe has taken us from the singularity of the Big Bang to the grand cosmic web, from the birth and death of stars to the enigmatic dance of dark matter.
-
-**After:**
-> The book covers the Big Bang, star formation, and current theories about dark matter.
-
----
-
-## STYLE PATTERNS
-
-### 13. Em Dash Overuse
-
-**Problem:** LLMs use em dashes (—) more than humans, mimicking "punchy" sales writing.
-
-**Before:**
-> The term is primarily promoted by Dutch institutions—not by the people themselves. You don't say "Netherlands, Europe" as an address—yet this mislabeling continues—even in official documents.
-
-**After:**
-> The term is primarily promoted by Dutch institutions, not by the people themselves. You don't say "Netherlands, Europe" as an address, yet this mislabeling continues in official documents.
-
----
-
-### 14. Overuse of Boldface
-
-**Problem:** AI chatbots emphasize phrases in boldface mechanically.
-
-**Before:**
-> It blends **OKRs (Objectives and Key Results)**, **KPIs (Key Performance Indicators)**, and visual strategy tools such as the **Business Model Canvas (BMC)** and **Balanced Scorecard (BSC)**.
-
-**After:**
-> It blends OKRs, KPIs, and visual strategy tools like the Business Model Canvas and Balanced Scorecard.
-
----
-
-### 15. Inline-Header Vertical Lists
-
-**Problem:** AI outputs lists where items start with bolded headers followed by colons.
-
-**Before:**
-> - **User Experience:** The user experience has been significantly improved with a new interface.
-> - **Performance:** Performance has been enhanced through optimized algorithms.
-> - **Security:** Security has been strengthened with end-to-end encryption.
-
-**After:**
-> The update improves the interface, speeds up load times through optimized algorithms, and adds end-to-end encryption.
-
----
-
-### 16. Title Case in Headings
-
-**Problem:** AI chatbots capitalize all main words in headings.
-
-**Before:**
-> ## Strategic Negotiations And Global Partnerships
-
-**After:**
-> ## Strategic negotiations and global partnerships
-
----
-
-### 17. Emojis
-
-**Problem:** AI chatbots often decorate headings or bullet points with emojis.
-
-**Before:**
-> 🚀 **Launch Phase:** The product launches in Q3
-> 💡 **Key Insight:** Users prefer simplicity
-> ✅ **Next Steps:** Schedule follow-up meeting
-
-**After:**
-> The product launches in Q3. User research showed a preference for simplicity. Next step: schedule a follow-up meeting.
-
----
-
-### 18. Curly Quotation Marks
-
-**Problem:** ChatGPT uses curly quotes (“...”) instead of straight quotes ("...").
-
-**Before:**
-> He said “the project is on track” but others disagreed.
-
-**After:**
-> He said "the project is on track" but others disagreed.
-
----
-
-## COMMUNICATION PATTERNS
-
-### 19. Collaborative Communication Artifacts
-
-**Words to watch:** I hope this helps, Of course!, Certainly!, You're absolutely right!, Would you like..., let me know, here is a...
-
-**Problem:** Text meant as chatbot correspondence gets pasted as content.
-
-**Before:**
-> Here is an overview of the French Revolution. I hope this helps! Let me know if you'd like me to expand on any section.
-
-**After:**
-> The French Revolution began in 1789 when financial crisis and food shortages led to widespread unrest.
-
----
-
-### 20. Knowledge-Cutoff Disclaimers
-
-**Words to watch:** as of [date], Up to my last training update, While specific details are limited/scarce..., based on available information...
-
-**Problem:** AI disclaimers about incomplete information get left in text.
-
-**Before:**
-> While specific details about the company's founding are not extensively documented in readily available sources, it appears to have been established sometime in the 1990s.
-
-**After:**
-> The company was founded in 1994, according to its registration documents.
-
----
-
-### 21. Sycophantic/Servile Tone
-
-**Problem:** Overly positive, people-pleasing language.
-
-**Before:**
-> Great question! You're absolutely right that this is a complex topic. That's an excellent point about the economic factors.
-
-**After:**
-> The economic factors you mentioned are relevant here.
-
----
-
-## FILLER AND HEDGING
-
-### 22. Filler Phrases
-
-**Before → After:**
-- "In order to achieve this goal" → "To achieve this"
-- "Due to the fact that it was raining" → "Because it was raining"
-- "At this point in time" → "Now"
-- "In the event that you need help" → "If you need help"
-- "The system has the ability to process" → "The system can process"
-- "It is important to note that the data shows" → "The data shows"
-
----
-
-### 23. Excessive Hedging
-
-**Problem:** Over-qualifying statements.
-
-**Before:**
-> It could potentially possibly be argued that the policy might have some effect on outcomes.
-
-**After:**
-> The policy may affect outcomes.
-
----
-
-### 24. Generic Positive Conclusions
-
-**Problem:** Vague upbeat endings.
-
-**Before:**
-> The future looks bright for the company. Exciting times lie ahead as they continue their journey toward excellence. This represents a major step in the right direction.
-
-**After:**
-> The company plans to open two more locations next year.
-
----
-
-## Process
-
-1. Read the input text carefully
-2. Identify all instances of the patterns above
-3. Rewrite each problematic section
-4. Ensure the revised text:
-   - Sounds natural when read aloud
-   - Varies sentence structure naturally
-   - Uses specific details over vague claims
-   - Maintains appropriate tone for context
-   - Uses simple constructions (is/are/has) where appropriate
-5. Present the humanized version
-
-## Output Format
-
-Provide:
-1. The rewritten text
-2. A brief summary of changes made (optional, if helpful)
-
----
-
-## Full Example
-
-**Before (AI-sounding):**
-> Great question! Here is an essay on this topic. I hope this helps!
+> ## 실험 요약
+> *세 모델을 한눈에 비교*
 >
-> AI-assisted coding serves as an enduring testament to the transformative potential of large language models, marking a pivotal moment in the evolution of software development. In today's rapidly evolving technological landscape, these groundbreaking tools—nestled at the intersection of research and practice—are reshaping how engineers ideate, iterate, and deliver, underscoring their vital role in modern workflows.
+> 이 문서는 SFT 실험 결과를 정리한 것입니다.
 >
-> At its core, the value proposition is clear: streamlining processes, enhancing collaboration, and fostering alignment. It's not just about autocomplete; it's about unlocking creativity at scale, ensuring that organizations can remain agile while delivering seamless, intuitive, and powerful experiences to users. The tool serves as a catalyst. The assistant functions as a partner. The system stands as a foundation for innovation.
->
-> Industry observers have noted that adoption has accelerated from hobbyist experiments to enterprise-wide rollouts, from solo developers to cross-functional teams. The technology has been featured in The New York Times, Wired, and The Verge. Additionally, the ability to generate documentation, tests, and refactors showcases how AI can contribute to better outcomes, highlighting the intricate interplay between automation and human judgment.
->
-> - 💡 **Speed:** Code generation is significantly faster, reducing friction and empowering developers.
-> - 🚀 **Quality:** Output quality has been enhanced through improved training, contributing to higher standards.
-> - ✅ **Adoption:** Usage continues to grow, reflecting broader industry trends.
->
-> While specific details are limited based on available information, it could potentially be argued that these tools might have some positive effect. Despite challenges typical of emerging technologies—including hallucinations, bias, and accountability—the ecosystem continues to thrive. In order to fully realize this potential, teams must align with best practices.
->
-> In conclusion, the future looks bright. Exciting times lie ahead as we continue this journey toward excellence. Let me know if you’d like me to expand on any section!
+> **핵심:** B 모델이 가장 좋았습니다. ✅
 
-**After (Humanized):**
-> AI coding assistants speed up some tasks. In a 2024 study by Google, developers using Codex completed simple functions 55% faster than a control group, but showed no improvement on debugging or architectural decisions.
+다음처럼 고친다.
+
+> ## 실험 요약
 >
-> The tools are good at boilerplate: config files, test scaffolding, repetitive refactors. They are bad at knowing when they are wrong. I have mass-accepted suggestions that compiled, passed lint, and still did the wrong thing because I stopped paying attention.
->
-> Mira, an engineer at a fintech startup I interviewed, said she uses Copilot "like autocomplete for boring code" but reviews every line before committing. Jake, a senior dev at a larger company, disabled it after it kept suggesting patterns from a deprecated internal library.
->
-> The productivity claims are hard to verify. GitHub says Copilot users "accept 30% of suggestions," but acceptance is not correctness, and correctness is not value. The 2024 Uplevel study found no statistically significant difference in pull-request throughput between teams with and without AI assistants.
->
-> None of this means the tools are useless. It means they are tools. They do not replace judgment, and they do not eliminate the need for tests. If you do not have tests, you cannot tell whether the suggestion is right.
+> B 모델이 Gate2 +1.25로 가장 좋았다.
 
-**Changes made:**
-- Removed chatbot artifacts ("Great question!", "I hope this helps!", "Let me know if...")
-- Removed significance inflation ("testament", "pivotal moment", "evolving landscape", "vital role")
-- Removed promotional language ("groundbreaking", "nestled", "seamless, intuitive, and powerful")
-- Removed vague attributions ("Industry observers") and replaced with specific sources (Google study, named engineers, Uplevel study)
-- Removed superficial -ing phrases ("underscoring", "highlighting", "reflecting", "contributing to")
-- Removed negative parallelism ("It's not just X; it's Y")
-- Removed rule-of-three patterns and synonym cycling ("catalyst/partner/foundation")
-- Removed false ranges ("from X to Y, from A to B")
-- Removed em dashes, emojis, boldface headers, and curly quotes
-- Removed copula avoidance ("serves as", "functions as", "stands as") in favor of "is"/"are"
-- Removed formulaic challenges section ("Despite challenges... continues to thrive")
-- Removed knowledge-cutoff hedging ("While specific details are limited...")
-- Removed excessive hedging ("could potentially be argued that... might have some")
-- Removed filler phrases ("In order to", "At its core")
-- Removed generic positive conclusion ("the future looks bright", "exciting times lie ahead")
-- Replaced media name-dropping with specific claims from specific sources
-- Used simple sentence structures and concrete examples
+"데이터 준비, 모델 학습, 품질 확인 상태를 한 화면에서 본다"처럼 실제로
+무엇을 볼 수 있는지 알려 주는 문장은 남길 수 있다.
 
----
+### K4. 독자에게 모호한 추상 기술 명사 [S2]
 
-## Reference
+온보딩 문서, 링크 설명, 표의 메모에서는 "책임 경계", "코드 진입점",
+"상태 변형", "처리 기준", "공통 계약", "별도 결정"을 그대로 나열하지
+말고 독자가 확인할 화면, 동작, 파일, 위치를 쓴다. 정확한 아키텍처 용어가
+필요한 전문 문서에서는 유지한다.
 
-This skill is based on [Wikipedia:Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing), maintained by WikiProject AI Cleanup. The patterns documented there come from observations of thousands of instances of AI-generated text on Wikipedia.
+- "현재 Android 앱의 구조, 기능별 책임 경계와 코드 진입점"을 "현재 Android
+  앱의 구조와 기능별 구현 위치"로 고친다.
+- "화면별 상태 변형과 잘못된 대상의 처리 기준"을 "로딩, 빈 화면, 오류
+  화면과 잘못된 링크를 열었을 때의 동작"으로 고친다.
 
-Key insight from Wikipedia: "LLMs use statistical algorithms to guess what should come next. The result tends toward the most statistically likely result that applies to the widest variety of cases."
+각 추상 명사에 "그래서 독자가 무엇을 보거나 찾을 수 있는가?"라고 묻는다.
+답이 문장에 없으면 더 구체적으로 쓴다.
+
+포트폴리오, 자기소개, 작업 방식 UI에서는 `저장소 규칙`, `확인 순서`,
+`완료 조건`, `기준 문서` 같은 과정 명사가 묶여 나오지 않는지 따로 확인한다.
+다음처럼 처리한다.
+
+- 비슷한 추상어로 바꿔 문장을 유지하지 않는다.
+- 실제로 만든 도구, 맡긴 작업, 직접 내린 판단이나 확인한 동작을 쓴다.
+- 바로 아래 카드나 단계가 이미 과정을 보여 주면 소개 문장은 줄이거나 지운다.
+- AI 활용 문구는 AI가 처리한 일과 사람이 결정한 일을 구분한다.
+
+### K5. 연결어미 뒤 쉼표와 쉼표 과다 [S1]
+
+한국어는 연결어미가 이미 호흡을 끊으므로 그 뒤에 쉼표가 거의 필요 없다. 영어의
+접속사 뒤 쉼표 습관을 그대로 옮긴 자리라 한 문서에 여러 번 나오면 다른 어떤
+표지보다 확실한 AI 흔적이다.
+
+- "-고", "-며", "-지만", "-면서", "-아서", "-어서", "-는데", "-자" 직후의 쉼표는
+  지운다. 호흡이 너무 길어지면 쉼표를 살리지 말고 마침표로 문장을 끊는다.
+- 쉼표가 들어간 문장이 전체의 절반을 넘으면 일부를 단문으로 쪼개거나 연결어미로
+  흡수한다. 사람이 쓴 한국어는 대체로 문장 다섯 개 중 한둘에만 쉼표가 있다.
+
+예:
+
+> 비용이 낮아지면서, 진입장벽이 사라졌고, 신규 참여자가 늘었다.
+
+다음처럼 고친다.
+
+> 비용이 낮아지면서 진입장벽이 사라졌다. 신규 참여자도 늘었다.
+
+### K6. 영어 병기 반복 [S2]
+
+전문용어마다 괄호로 영어를 다시 붙이는 습관을 줄인다. 전문 독자용 문서라면 첫
+등장에만 병기하고 이후에는 한국어만 쓴다. 일반 독자용이면 병기 자체를 줄인다.
+코드 식별자, 설정 키, 제품명처럼 영어가 원래 이름인 것은 그대로 둔다.
+
+### K7. 기술 경력 문장의 근거와 효과 [S1/S2]
+
+이력서와 경력 기술서는 원문에 있는 문제, 원인, 조치, 결과만 쓴다. 네 단계가
+모두 있으면 인과관계가 보이게 묶고, 빠진 단계는 그럴듯하게 추정해 채우지 않는다.
+
+- 소개 문단은 자연스러운 서술형으로 유지한다. 소개를 제외한 주요 역량, 경력,
+  프로젝트와 오픈소스 글머리는 `설계`, `구현`, `연동`, `검증`, `해결`, `담당` 같은
+  명사형으로 끝낸다. `조회하도록 구현했습니다`는 `조회하도록 구현`으로 정리한다.
+- `상태 처리 기준을 설계했습니다`처럼 동작이 보이지 않는 표현은 실제로 바꾼
+  구조나 처리 방식으로 고친다. `Stable`, `synchronized`, 코드 식별자처럼 작동
+  원리를 설명하는 용어는 번역하거나 일반화하지 않는다.
+- 설계, 배포, 외부 채택처럼 서로 독립된 사실은 서브 글머리로 나눈다. 문제와 원인,
+  해결처럼 하나의 인과관계를 이루는 내용은 같은 글머리에 둔다.
+- 효과의 표현은 근거 수준에 맞춘다. 전후 수치가 있으면 수치를 쓰고, 예방 장치를
+  구현했지만 발생률을 측정하지 않았다면 이력서 글머리에서는 `발생 최소화`,
+  서술문에서는 `발생을 최소화했습니다`라고 쓴다. 조치만 확인했다면 조치에서
+  문장을 끝낸다.
+- 근거 없이 `발생하지 않도록`이라고 단정하거나 `발생을 줄였습니다`, `개선했습니다`,
+  `향상했습니다`, `최적화했습니다`로 효과를 뭉뚱그리지 않는다.
+- 작은 수치나 절차를 성과처럼 꾸미지 않는다. `GitHub Star 36개`처럼 사실만 쓰고,
+  `기록`, `성과`, `의미 있는` 같은 평가어는 근거가 있을 때만 붙인다.
+- `실기기에서 검증했습니다`처럼 검증 자체만 남은 문장은 성과로 부풀리지 않는다.
+  원문에 확인된 동작이 있으면 그 동작을 쓰고, 없으면 새 결과를 만들지 않는다.
+- 이력서에서는 `네트워크 단절`보다 `네트워크 오류`를 기본으로 쓴다. 연결이 실제로
+  끊긴 상황이 확인됐을 때만 원인을 더 좁혀 쓴다.
+
+## Final check
+
+Before returning the result, confirm:
+
+- The meaning and factual boundaries still match the source.
+- No new source, quote, number, person, opinion, or personal experience was added.
+- The tone fits the audience instead of following one universal "human" style.
+- Formatting that helps navigation survived; decorative structure did not.
+- The humanized output contains no U+2014 or U+00B7.
+- The amount changed stays within the change budget, or the overage is explained.
